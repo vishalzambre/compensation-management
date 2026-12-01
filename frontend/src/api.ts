@@ -108,6 +108,14 @@ export type Option = { id: number; name: string }
 export type Country = { code: string; name: string }
 export type Currency = { code: string; minor_unit_exponent: number }
 
+export type AuditLog = {
+  id: number
+  action: string
+  actor: { id: number; name: string } | null
+  changeset: Record<string, [unknown, unknown]>
+  created_at: string
+}
+
 export type ImportResult = {
   created: number
   updated: number
