@@ -66,6 +66,10 @@ CSV import cannot be a single `insert_all`. A row may update identity, close the
 
 Export prefixes a text cell that starts with `=`, `+`, `-`, `@`, tab, or carriage return with `'`, so a spreadsheet shows it as text instead of running it as a formula.
 
+## Seed data
+
+`WorkforceSeed` picks country, department, designation, and first name with a fixed-seed `Random`, so every run is identical but those columns are independent. Pay amounts are written on a US-dollar scale and converted to the pay currency with the seeded rate, so an Indian salary and a US salary are comparable after conversion.
+
 ## Tests
 
 RSpec covers domain rules and HTTP behavior. Request specs sign in with `POST /api/v1/session`. Frontend tests use Vitest and Testing Library. Assert the money strings in [DATA_MODEL.md](DATA_MODEL.md). Do not test private methods.
