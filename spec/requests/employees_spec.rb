@@ -35,7 +35,7 @@ RSpec.describe "Employees" do
     expect(json["data"].size).to eq(3)
 
     get "/api/v1/employees", params: { sort: "annual_amount" }, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(json.dig("error", "code")).to eq("currency_required")
   end
 
@@ -72,7 +72,7 @@ RSpec.describe "Employees" do
       bonus: "nope"
     }, as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(Employee.find_by(employee_code: "ACME-9")).to be_nil
 
     post "/api/v1/employees", params: {
@@ -98,7 +98,7 @@ RSpec.describe "Employees" do
 
     patch "/api/v1/employees/#{employee.id}", params: { employee_code: "ACME-2", first_name: "Grace" }, as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(employee.reload.employee_code).to eq("ACME-1")
   end
 end

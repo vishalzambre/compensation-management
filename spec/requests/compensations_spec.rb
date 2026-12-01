@@ -19,7 +19,7 @@ RSpec.describe "Compensations" do
       amount: "9000.0000", currency: "USD", pay_frequency: "monthly", effective_on: "2027-01-01"
     }, as: :json
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(CompensationRecord.find(json_record_id(employee)).effective_on).to eq(Date.new(2026, 4, 1))
   end
 
