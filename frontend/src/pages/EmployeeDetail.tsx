@@ -4,28 +4,34 @@ import { api, Compensation, Employee } from "../api"
 import { errorText } from "../App"
 import { formatMoney } from "../money"
 
+type Currency = { code: string; minor_unit_exponent: number }
+
 export function EmployeeDetail() {
   const { id } = useParams()
   const [employee, setEmployee] = useState<Employee | null>(null)
   const [history, setHistory] = useState<Compensation[]>([])
   const [frequency, setFrequency] = useState("annual")
+  const [currency, setCurrency] = useState("")
   const [message, setMessage] = useState<string | null>(null)
-  const [exponents, setExponents] = useState<Record<string, number>>({})
+  const [currencies, setCurrencies] = useState<Currency[]>([])
 
   function load() {
-    api<{ data: Employee }>(`/api/v1/employees/${id}`).then((payload) => setEmployee(payload.data))
+    api<{ data: Employee }>(`/api/v1/employees/${id}`).then((payload) => {
+      setEmployee(payload.data)
+      setCurrency(payload.data.current_compensation?.currency ?? "")
+    })
     api<{ data: Compensation[] }>(`/api/v1/employees/${id}/compensations`).then((payload) => setHistory(payload.data))
   }
 
   useEffect(() => {
     load()
-    api<{ data: { code: string; minor_unit_exponent: number }[] }>("/api/v1/currencies")
-      .then((payload) => setExponents(Object.fromEntries(payload.data.map((item) => [item.code, item.minor_unit_exponent]))))
+    api<{ data: Currency[] }>("/api/v1/currencies").then((payload) => setCurrencies(payload.data))
   }, [id])
 
   async function revise(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
     const payFrequency = String(form.get("pay_frequency"))
     try {
       await api(`/api/v1/employees/${id}/compensations`, {
@@ -40,7 +46,8 @@ export function EmployeeDetail() {
         })
       })
       setMessage(null)
-      event.currentTarget.reset()
+      formElement.reset()
+      setFrequency("annual")
       load()
     } catch (error) {
       setMessage(errorText(error))
@@ -48,7 +55,7 @@ export function EmployeeDetail() {
   }
 
   if (!employee) return <p>Loading…</p>
-  const exponent = (code: string) => exponents[code] ?? 2
+  const exponent = (code: string) => currencies.find((item) => item.code === code)?.minor_unit_exponent ?? 2
 
   return (
     <section>
@@ -86,17 +93,20 @@ export function EmployeeDetail() {
       <form className="row g-3 align-items-end" onSubmit={revise}>
         <h2 className="h5 mb-0">New revision</h2>
         <div className="col-sm-6 col-md-2">
-          <label className="form-label">Amount
+          <label className="form-label w-100 mb-0">Amount
             <input className="form-control" name="amount" inputMode="decimal" required />
           </label>
         </div>
         <div className="col-sm-6 col-md-2">
-          <label className="form-label">Currency
-            <input className="form-control" name="currency" maxLength={3} required />
+          <label className="form-label w-100 mb-0">Currency
+            <select className="form-select" name="currency" value={currency} onChange={(event) => setCurrency(event.target.value)} required>
+              <option value="">Choose…</option>
+              {currencies.map((item) => <option key={item.code} value={item.code}>{item.code}</option>)}
+            </select>
           </label>
         </div>
         <div className="col-sm-6 col-md-2">
-          <label className="form-label">Pay frequency
+          <label className="form-label w-100 mb-0">Pay frequency
             <select className="form-select" name="pay_frequency" value={frequency} onChange={(event) => setFrequency(event.target.value)}>
               <option value="annual">Annual</option>
               <option value="monthly">Monthly</option>
@@ -107,19 +117,19 @@ export function EmployeeDetail() {
         {frequency === "hourly" && (
           <>
             <div className="col-sm-6 col-md-2">
-              <label className="form-label">Weekly hours
+              <label className="form-label w-100 mb-0">Weekly hours
                 <input className="form-control" name="weekly_hours" defaultValue="40" required />
               </label>
             </div>
             <div className="col-sm-6 col-md-2">
-              <label className="form-label">Weeks per year
+              <label className="form-label w-100 mb-0">Weeks per year
                 <input className="form-control" name="weeks_per_year" defaultValue="52" required />
               </label>
             </div>
           </>
         )}
         <div className="col-sm-6 col-md-2">
-          <label className="form-label">Effective on
+          <label className="form-label w-100 mb-0">Effective on
             <input className="form-control" name="effective_on" type="date" required />
           </label>
         </div>
