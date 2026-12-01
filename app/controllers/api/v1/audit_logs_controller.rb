@@ -1,20 +1,17 @@
 module Api
   module V1
     class AuditLogsController < ApplicationController
+      include Paginates
+
       before_action :authorize_hr_manager!
 
       def index
         scope = AuditLog.includes(:actor).order(created_at: :desc)
         scope = scope.where(employee_id: params[:employee_id]) if params[:employee_id].present?
-        page = [ params.fetch(:page, 1).to_i, 1 ].max
-        per_page = params.fetch(:per_page, 25).to_i
-        per_page = 25 if per_page <= 0
-        per_page = 100 if per_page > 100
-        total = scope.count
-        records = scope.offset((page - 1) * per_page).limit(per_page)
+        pagy, records = paginate(scope)
         render json: {
           data: records.map { |log| audit_json(log) },
-          meta: { page: page, per_page: per_page, total_count: total, total_pages: total.zero? ? 0 : (total.to_f / per_page).ceil }
+          meta: pagination_meta(pagy)
         }
       end
 

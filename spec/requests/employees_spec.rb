@@ -29,6 +29,11 @@ RSpec.describe "Employees" do
     expect(json["data"].map { |row| row["employee_code"] }).to eq([ "ACME-1" ])
     expect(json["meta"]).to include("page" => 1, "per_page" => 1, "total_count" => 1, "total_pages" => 1)
 
+    get "/api/v1/employees", params: { per_page: 500, page: 0 }, as: :json
+
+    expect(json["meta"]).to include("page" => 1, "per_page" => 100, "total_count" => 3, "total_pages" => 1)
+    expect(json["data"].size).to eq(3)
+
     get "/api/v1/employees", params: { sort: "annual_amount" }, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(json.dig("error", "code")).to eq("currency_required")

@@ -4,10 +4,9 @@
 # currencies are not one ordered scale. Reporting-currency sort is explicit
 # and places people with no exchange rate last.
 class EmployeeQuery
-  class CurrencyRequired < StandardError; end
+  include Paginates
 
-  DEFAULT_PER_PAGE = 25
-  MAX_PER_PAGE = 100
+  class CurrencyRequired < StandardError; end
 
   def initialize(params)
     @params = params
@@ -22,9 +21,8 @@ class EmployeeQuery
   end
 
   def page_records
-    total = filtered_scope.count
-    records = relation.offset((page - 1) * per_page).limit(per_page).to_a
-    [ records, meta(total) ]
+    pagy, records = paginate(relation)
+    [ records.to_a, meta(pagy) ]
   end
 
   def compensations_for(records)
@@ -108,13 +106,8 @@ class EmployeeQuery
     SQL
   end
 
-  def meta(total)
-    payload = {
-      page: page,
-      per_page: per_page,
-      total_count: total,
-      total_pages: total.zero? ? 0 : (total.to_f / per_page).ceil
-    }
+  def meta(pagy)
+    payload = pagination_meta(pagy)
     if reporting_sort?
       payload[:reporting_currency] = OrganizationSetting.current.reporting_currency
       payload[:rate_as_of] = as_of.iso8601
@@ -122,16 +115,8 @@ class EmployeeQuery
     payload
   end
 
-  def page
-    value = @params.fetch(:page, 1).to_i
-    value.positive? ? value : 1
-  end
-
-  def per_page
-    value = @params.fetch(:per_page, DEFAULT_PER_PAGE).to_i
-    return DEFAULT_PER_PAGE if value <= 0
-
-    [ value, MAX_PER_PAGE ].min
+  def params
+    @params
   end
 
   def q
