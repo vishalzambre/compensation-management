@@ -1,26 +1,28 @@
 import { useEffect, useState } from "react"
-import { api, CurrencyTotal, Dashboard, Group } from "../api"
+import { api, Currency, CurrencyTotal, Dashboard, Group } from "../api"
 import { errorText } from "../App"
 import { formatMoney } from "../money"
-
-type Currency = { code: string; minor_unit_exponent: number }
+import { exponentFor, useReferenceData } from "../referenceData"
 
 export function Report() {
   const [asOf, setAsOf] = useState("")
   const [report, setReport] = useState<Dashboard | null>(null)
+  const [byDesignation, setByDesignation] = useState<Group[]>([])
   const [message, setMessage] = useState<string | null>(null)
-  const [currencies, setCurrencies] = useState<Currency[]>([])
-
-  useEffect(() => {
-    api<{ data: Currency[] }>("/api/v1/currencies").then((payload) => setCurrencies(payload.data))
-  }, [])
+  const { currencies } = useReferenceData()
 
   useEffect(() => {
     const params = new URLSearchParams()
     if (asOf) params.set("as_of", asOf)
-    api<{ data: Dashboard }>(`/api/v1/dashboard?${params}`)
-      .then((payload) => {
-        setReport(payload.data)
+    const designationParams = new URLSearchParams(params)
+    designationParams.set("group_by", "designation")
+    Promise.all([
+      api<{ data: Dashboard }>(`/api/v1/dashboard?${params}`),
+      api<{ data: Group[] }>(`/api/v1/analytics/compensation?${designationParams}`)
+    ])
+      .then(([dashboard, designations]) => {
+        setReport(dashboard.data)
+        setByDesignation(designations.data)
         setMessage(null)
       })
       .catch((error) => setMessage(errorText(error)))
@@ -35,14 +37,13 @@ export function Report() {
         </label>
       </div>
       {message && <p className="alert alert-danger">{message}</p>}
-      {report && <ReportTables report={report} currencies={currencies} />}
+      {report && <ReportTables report={report} byDesignation={byDesignation} currencies={currencies} />}
     </section>
   )
 }
 
-export function ReportTables({ report, currencies }: { report: Dashboard; currencies: Currency[] }) {
-  const exponent = (code: string) => currencies.find((item) => item.code === code)?.minor_unit_exponent ?? 2
-  const money = (amount: string | null, code: string) => (amount === null ? "—" : `${formatMoney(amount, exponent(code))} ${code}`)
+export function ReportTables({ report, byDesignation, currencies }: { report: Dashboard; byDesignation: Group[]; currencies: Currency[] }) {
+  const money = (amount: string | null, code: string) => (amount === null ? "—" : `${formatMoney(amount, exponentFor(currencies, code))} ${code}`)
   const reporting = report.reporting_total
 
   return (
@@ -90,6 +91,8 @@ export function ReportTables({ report, currencies }: { report: Dashboard; curren
       <GroupTable groups={report.by_country} money={money} />
       <h2 className="h5 mt-4">By department</h2>
       <GroupTable groups={report.by_department} money={money} />
+      <h2 className="h5 mt-4">By designation</h2>
+      <GroupTable groups={byDesignation} money={money} />
     </>
   )
 }
