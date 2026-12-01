@@ -1,0 +1,4 @@
+employee_code,first_name,last_name,email,department,designation,country_code,joined_on,status,amount,currency,pay_frequency,weekly_hours,weeks_per_year,effective_on
+ACME-020001,Meera,Iyer,meera.iyer@acme.test,Engineering,Engineer,IN,2026-11-15,active,180000,INR,monthly,,,2026-11-15
+ACME-020002,Tom,Becker,tom.becker@acme.test,Sales,Associate,DE,2026-11-15,active,28.5,EUR,hourly,30,46,2026-11-15
+ACME-020003,Sam,Lee,sam.lee@acme.test,Marketing,Engineer,SG,2026-11-15,active,9000,XYZ,monthly,,,2026-11-15
