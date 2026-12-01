@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link, NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom"
 import { api, ApiError } from "./api"
+import { EditEmployee } from "./pages/EditEmployee"
 import { EmployeeDetail } from "./pages/EmployeeDetail"
 import { Employees } from "./pages/Employees"
 import { NewEmployee } from "./pages/NewEmployee"
@@ -48,6 +49,7 @@ export function App() {
           <Route path="/employees" element={user ? <Employees /> : <Navigate to="/" />} />
           <Route path="/employees/new" element={user ? <NewEmployee /> : <Navigate to="/" />} />
           <Route path="/employees/:id" element={user ? <EmployeeDetail /> : <Navigate to="/" />} />
+          <Route path="/employees/:id/edit" element={user ? <EditEmployee /> : <Navigate to="/" />} />
           <Route path="/report" element={user ? <Report /> : <Navigate to="/" />} />
         </Routes>
       </main>

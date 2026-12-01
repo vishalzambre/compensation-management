@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react"
-import { useParams } from "react-router-dom"
+import { Link, useParams } from "react-router-dom"
 import { api, Compensation, Employee } from "../api"
 import { errorText } from "../App"
 import { formatMoney } from "../money"
@@ -59,8 +59,11 @@ export function EmployeeDetail() {
 
   return (
     <section>
-      <h1 className="h3">{employee.first_name} {employee.last_name}</h1>
-      <p className="mb-1">{employee.employee_code} · {employee.email}</p>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h1 className="h3 mb-0">{employee.first_name} {employee.last_name}</h1>
+        <Link className="btn btn-outline-secondary" to={`/employees/${id}/edit`}>Edit person</Link>
+      </div>
+      <p className="mb-1 mt-2">{employee.employee_code} · {employee.email}</p>
       <p className="mb-1">{employee.department.name}, {employee.designation.name}, {employee.country.name}</p>
       <p className="text-body-secondary">Joined {employee.joined_on} · {employee.status}</p>
       <h2 className="h5">Compensation history</h2>
