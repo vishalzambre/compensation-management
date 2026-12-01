@@ -40,5 +40,12 @@ module CompensationManagement
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Devise stores the HR manager session in a cookie. structure.sql keeps
+    # the exclusion constraint and generated annualized amount.
+    config.session_store :cookie_store, key: "_compensation_management_session", same_site: :lax
+    config.middleware.use ActionDispatch::Cookies
+    config.middleware.use config.session_store, config.session_options
+    config.active_record.schema_format = :sql
   end
 end
