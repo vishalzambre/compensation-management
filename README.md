@@ -2,7 +2,7 @@
 
 HR managers record employee pay across countries. Totals stay in each currency. A reporting-currency figure is shown only with the stored exchange rate, the rate date, and a count of people who could not be converted.
 
-What is built, and the design rules behind it, is in [docs/FEATURES.md](docs/FEATURES.md).
+What is built, and the design rules behind it, is in [docs/FEATURES.md](docs/FEATURES.md). How AI tools were used, and where they were overruled, is in [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
 Annual, monthly, and hourly contracts are stored as entered and compared as annualized base pay.
 
