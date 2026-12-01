@@ -1,6 +1,6 @@
 # Implementation Plan
 
-**Status:** Ready to implement
+**Status:** Implemented. Current behavior and file locations are in [FEATURES.md](FEATURES.md). The commit sequence below is the history of how it was built.
 **Date:** 1 December 2026
 **Related:** [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_MODEL.md](DATA_MODEL.md), [API.md](API.md)
 
@@ -22,7 +22,7 @@ These are already accepted. Implementation should not reopen them inside a featu
 4. **History is half-open and non-overlapping.** The row in force on a date is not "the row with a null end date." A future revision can already be open while an older row still covers today.
 5. **Money is `numeric`, serialized as strings.** No floats in Ruby, PostgreSQL, or JSON.
 6. **Aggregates run in PostgreSQL on each request.** No dashboard cache at 10,000 employees.
-7. **One origin.** HTTP-only session cookie, bcrypt via `has_secure_password`, no Devise.
+7. **One origin.** HTTP-only session cookie. Passwords are Devise `database_authenticatable` (bcrypt). CanCanCan authorizes `hr_manager`.
 
 Country and currency are independent. A person in Germany may be paid in USD. Moving country does not change pay; a new compensation row does.
 
@@ -118,7 +118,7 @@ Depends on: commit 8 for the rate rows and dashboard, commit 4 for the model. Ru
 
 ### 11. React shell
 
-Vite, TypeScript, Tailwind, shadcn/ui, session login, router, API client that treats money as strings. No pay screens yet. Component test for the login form.
+Shipped as Vite, TypeScript, Bootstrap 5 CSS, session login, and the router in [FEATURES.md](FEATURES.md). Money stays a string in the API client. Tailwind and shadcn/ui were not used.
 Depends on: commit 5 being available to call. Can be developed against the session contract before later endpoints exist.
 
 ### 12. Employee and compensation screens
@@ -161,4 +161,4 @@ Ruby specs for the revision transaction and request specs for the dashboard both
 
 ## Next step
 
-Commit 1 is this documentation. The first code commit is the Rails API skeleton, then the schema migration with no HTTP behavior on top of it.
+The sequence above has shipped. Start from [FEATURES.md](FEATURES.md) when changing the app. Two plan lines were superseded during implementation: authentication is Devise, and the UI is Bootstrap CSS.

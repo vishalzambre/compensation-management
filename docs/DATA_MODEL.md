@@ -201,7 +201,7 @@ Free-typed names fragment the group-by (`Engineering` / `engineering`). CSV impo
 |---|---|---|
 | id | bigint PK | |
 | email | citext | Unique |
-| password_digest | text | `has_secure_password` (bcrypt) |
+| encrypted_password | varchar | Devise `database_authenticatable` (bcrypt). Not `has_secure_password`. |
 | name | text | |
 | role | text | v1 only `hr_manager` |
 
@@ -299,7 +299,7 @@ Expected volume for the assessment is 10,000 employees and roughly 1 to 3 compen
 
 Consequences:
 
-- Offset pagination is acceptable. Cap `per_page` at 100. Keyset pagination is unnecessary at this size.
+- Offset pagination is acceptable and is what shipped (Pagy `:offset`). Cap `per_page` at 100. Keyset pagination is unnecessary at this size. The exchange-rate table is not part of this population: it is one row per currency pair per date.
 - Dashboard aggregates are a single grouped SQL statement over the rows in force, joined to employees. Target under 1 second is comfortable if the query stays in the database.
 - Employee list target under 500 ms includes the current compensation via one lateral lookup or a preload, not an N+1.
 - CSV export streams with `find_each` or `COPY`. It does not build a 10,000-row Ruby array of full objects and then render it.

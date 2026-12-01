@@ -131,6 +131,14 @@ Weekly hours and weeks per year are stored on the hourly record. Monthly and ann
 - Payroll and HRIS integrations.
 - Advanced AI-assisted compensation insights.
 
-Pay-frequency formulas, rounding, schema, and the HTTP contract are specified in [DATA_MODEL.md](DATA_MODEL.md), [API.md](API.md), and the commit sequence in [PLAN.md](PLAN.md).
+### 10. ActiveRecord Models and Plain Service Objects
+
+**Decision:** Persistence and pay transitions stay on ActiveRecord models. Query, report, CSV, and seed objects live in `app/services` and are not models.
+
+**Reasoning:**
+- A class that does not map to a table should not sit beside `Employee` and `CompensationRecord`.
+- The pay rules remain on `Employee`, where the lock, the window close, and the audit row happen together.
+
+Pay-frequency formulas, rounding, schema, and the HTTP contract are specified in [DATA_MODEL.md](DATA_MODEL.md) and [API.md](API.md). What is built, and which of those routes have a screen, is in [FEATURES.md](FEATURES.md). The commit sequence is in [PLAN.md](PLAN.md).
 
 **Final decision:** Prioritize correctness, maintainability, data security and demonstrable performance over unnecessary infrastructure complexity.

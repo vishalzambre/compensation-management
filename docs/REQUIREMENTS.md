@@ -3,7 +3,7 @@
 
 **Working name:** Compensation Management System
 **Version:** 1.0
-**Status:** Initial proposal
+**Status:** Accepted. The built application is described in [FEATURES.md](FEATURES.md).
 **Target user:** ACME HR Manager
 
 ---
@@ -80,10 +80,10 @@ These exclusions keep the initial product focused on solving the stated problem 
 
 | Layer | Technology | Reason |
 |---|---|---|
-| Backend | Ruby on Rails API | Leverages Rails conventions, maintainability and existing engineering expertise. |
+| Backend | Ruby on Rails API, Devise, CanCanCan | Rails conventions, a session cookie, and one authorization rule for the HR manager. |
 | Frontend | React + TypeScript + Vite | Component-based UI with type safety and fast development. |
 | Database | PostgreSQL | Relational integrity, indexing, aggregations and transactional consistency. |
-| UI components | shadcn/ui + Tailwind CSS | Consistent, accessible and maintainable interface. |
+| UI components | Bootstrap 5 CSS | Simple tables and forms. No Bootstrap JavaScript and no separate component kit. |
 | Backend tests | RSpec | Reliable unit and request-level testing. |
 | Frontend tests | Vitest + React Testing Library | Fast and deterministic component testing. |
 | Deployment | Render / Railway | Simple deployment and managed PostgreSQL for the assessment. |

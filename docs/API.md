@@ -1,6 +1,6 @@
 # API Contract
 
-**Status:** Accepted design, not yet implemented
+**Status:** Accepted and implemented. Screen coverage is in [FEATURES.md](FEATURES.md).
 **Base path:** `/api/v1`
 **Date:** 1 December 2026
 **Related:** [DATA_MODEL.md](DATA_MODEL.md), [PLAN.md](PLAN.md)
@@ -14,7 +14,7 @@ The React app is a client of this contract. It must render the currency blocks t
 - Identifiers in the path are the bigint primary key, except where a route says otherwise. `employee_code` is a field, not the route key.
 - Authenticated routes require an HR manager session. v1 has one role, `hr_manager`. There is no employee-facing token.
 - Authentication is an HTTP-only session cookie (`SameSite=Lax`). Production serves the SPA and the API on one origin so the cookie is first-party and Rails CSRF protection applies. A bearer token in `localStorage` is not the v1 design.
-- List endpoints use offset pagination: `page` (default 1) and `per_page` (default 25, maximum 100).
+- List endpoints use offset pagination, implemented with Pagy: `page` (default 1) and `per_page` (default 25, maximum 100). An empty list has `total_pages` 0. A non-positive page is treated as 1.
 
 ```json
 {
