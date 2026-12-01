@@ -1,24 +1,32 @@
-# README
+# Compensation management
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+HR managers record employee pay across countries. Totals stay in each currency. A reporting-currency figure is shown only with the stored exchange rate, the rate date, and a count of people who could not be converted.
 
-Things you may want to cover:
+Annual, monthly, and hourly contracts are stored as entered and compared as annualized base pay.
 
-* Ruby version
+## Setup
 
-* System dependencies
+```sh
+bundle install
+bin/rails db:prepare
+HR_MANAGER_EMAIL=hr@acme.test HR_MANAGER_PASSWORD=password123 bin/rails db:seed
+bin/rails server
+```
 
-* Configuration
+The seed loads 10,000 employees. In another terminal:
 
-* Database creation
+```sh
+cd frontend
+npm install
+npm test
+npm run dev
+```
 
-* Database initialization
+Open http://localhost:5173 and sign in with the email and password from the seed command.
 
-* How to run the test suite
+## Tests
 
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+```sh
+bundle exec rspec
+cd frontend && npm test
+```

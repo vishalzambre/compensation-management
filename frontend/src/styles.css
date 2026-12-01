@@ -1,0 +1,66 @@
+body {
+  margin: 0;
+  color: #1c1c1c;
+  font: 15px/1.4 system-ui, sans-serif;
+}
+
+header, main {
+  padding: 16px;
+}
+
+header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border-bottom: 1px solid #ccc;
+}
+
+header a {
+  color: inherit;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 8px 0 20px;
+}
+
+th, td {
+  border: 1px solid #ccc;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolbar, .pager, form.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin: 12px 0;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+}
+
+.error {
+  color: #8a1c1c;
+}
+
+.note {
+  max-width: 70ch;
+}
