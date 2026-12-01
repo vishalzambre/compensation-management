@@ -21,9 +21,11 @@ The primary objective is to transform salary data from manually maintained sprea
 ### P0 – Core Features (Must Have)
 
 1. **Dashboard & Overview**
-   - Display total employees, average salary, median salary and total annual compensation.
-   - Show compensation distribution by country and department.
-   - Provide useful summaries and visualizations.
+   - Display employed headcount, plus average, median, and total **annualized base pay**.
+   - Annualized base pay is the contracted base rate normalized to a year. It excludes bonuses, equity, allowances, and country-specific extra payments such as a 13th month.
+   - Totals, averages, and medians are calculated **per currency**. The dashboard must not add amounts across currencies.
+   - A single cross-currency figure is allowed only as a labeled reporting-currency rollup that names the rate source, the rate date, and how many employees were excluded because a rate was missing.
+   - Show compensation distribution by country and department using the same rules.
 
 2. **Employee Management**
    - Create, view, update and manage employee records.
@@ -31,15 +33,16 @@ The primary objective is to transform salary data from manually maintained sprea
    - Support search, filtering, sorting and pagination.
 
 3. **Compensation Management**
-   - Maintain employee salary, currency and pay frequency.
+   - Maintain the contracted amount, ISO currency, and pay frequency (`annual`, `monthly`, or `hourly`).
+   - Normalize those rates to annualized base pay with one formula: annual stays as entered, monthly is amount × 12, hourly is amount × weekly hours × weeks per year. Hours are stored on hourly records and are never assumed for salaried records.
    - Support salary revisions with effective dates.
-   - Preserve historical compensation records instead of overwriting previous values.
-   - Display current and historical compensation.
+   - Preserve historical compensation records. A new rate is a new row. Overlapping effective periods are rejected.
+   - Display current and historical compensation, including the original rate and the annualized amount.
 
 4. **Compensation Analytics**
-   - Analyze compensation by country, department and designation.
-   - Compare average and median salaries.
-   - Support currency-aware reporting without incorrectly combining different currencies.
+   - Analyze annualized base pay by country, department, and designation.
+   - Compare average and median inside a single currency.
+   - Cross-currency comparison uses the documented exchange-rate table and is labeled as converted. Employees with no rate stay in the native totals and drop out of the converted total.
 
 5. **Data Management**
    - Seed the application with 10,000 realistic employee records.
@@ -68,6 +71,8 @@ The primary objective is to transform salary data from manually maintained sprea
 | Employee self-service portal | The primary persona is the HR manager. |
 | Complex approval workflows | Can be introduced later if organizational requirements demand them. |
 | Microservices architecture | Adds operational complexity without a demonstrated need at 10,000 employees. |
+| Live foreign-exchange provider | Dashboard numbers must be reproducible from data in the database. Rates are stored rows, not a network call. |
+| One unlabeled total across currencies | Adding amounts in different currencies does not answer how the organization pays people. |
 
 These exclusions keep the initial product focused on solving the stated problem while leaving room for future expansion.
 
@@ -98,11 +103,13 @@ These exclusions keep the initial product focused on solving the stated problem 
 ## 5. Key Data Model
 
 - **User:** HR manager authentication and access.
-- **Employee:** Employee identity, organization, department, designation, country and status.
-- **Compensation:** Salary amount, currency, pay frequency, effective start date and end date.
+- **Employee:** Employee identity, department, designation, country, and employment status.
+- **CompensationRecord:** Contracted amount, currency, pay frequency, hourly factors, derived annualized base pay, and a half-open effective window.
+- **ExchangeRate:** Rate of one source currency into the organization reporting currency on a given date.
+- **OrganizationSettings:** Reporting currency and the default hourly annualization factors applied to new records.
 - **AuditLog:** Tracks changes to sensitive employee and compensation information.
 
-An employee can have multiple compensation records over time, but only one active compensation record for a given effective date.
+An employee can have many compensation records over time. Their windows must not overlap. The record in force on a date is the one whose window contains that date, which may differ from the latest scheduled row. The full rules, constraints, and worked examples are in [DATA_MODEL.md](DATA_MODEL.md). The HTTP contract is in [API.md](API.md).
 
 ## 6. Non-Functional Requirements
 
@@ -124,7 +131,7 @@ The assessment is successful when:
 1. An HR manager can manage employee and compensation records through the web interface.
 2. Salary revisions preserve historical information.
 3. Search, filtering and pagination work correctly across 10,000 seeded employees.
-4. Dashboard analytics return accurate, currency-aware results.
+4. Dashboard analytics return accurate annualized base pay, grouped by currency, with any cross-currency total labeled by the conversion methodology in [DATA_MODEL.md](DATA_MODEL.md).
 5. Core business logic and API behavior have meaningful automated test coverage.
 6. The application is deployed and accessible through a working URL.
 7. Architecture decisions, AI usage and development progress are documented through incremental Git commits.
