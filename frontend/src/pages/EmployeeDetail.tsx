@@ -52,12 +52,13 @@ export function EmployeeDetail() {
 
   return (
     <section>
-      <h1>{employee.first_name} {employee.last_name}</h1>
-      <p>{employee.employee_code} · {employee.email}</p>
-      <p>{employee.department.name}, {employee.designation.name}, {employee.country.name}</p>
-      <p>Joined {employee.joined_on} · {employee.status}</p>
-      <h2>Compensation history</h2>
-      <table>
+      <h1 className="h3">{employee.first_name} {employee.last_name}</h1>
+      <p className="mb-1">{employee.employee_code} · {employee.email}</p>
+      <p className="mb-1">{employee.department.name}, {employee.designation.name}, {employee.country.name}</p>
+      <p className="text-body-secondary">Joined {employee.joined_on} · {employee.status}</p>
+      <h2 className="h5">Compensation history</h2>
+      <div className="table-responsive">
+      <table className="table table-striped">
         <thead>
           <tr>
             <th>Effective</th>
@@ -81,24 +82,51 @@ export function EmployeeDetail() {
           ))}
         </tbody>
       </table>
-      <form className="grid" onSubmit={revise}>
-        <h2>New revision</h2>
-        <input name="amount" placeholder="Amount" required />
-        <input name="currency" placeholder="Currency" maxLength={3} required />
-        <select name="pay_frequency" value={frequency} onChange={(event) => setFrequency(event.target.value)}>
-          <option value="annual">Annual</option>
-          <option value="monthly">Monthly</option>
-          <option value="hourly">Hourly</option>
-        </select>
+      </div>
+      <form className="row g-3 align-items-end" onSubmit={revise}>
+        <h2 className="h5 mb-0">New revision</h2>
+        <div className="col-sm-6 col-md-2">
+          <label className="form-label">Amount
+            <input className="form-control" name="amount" inputMode="decimal" required />
+          </label>
+        </div>
+        <div className="col-sm-6 col-md-2">
+          <label className="form-label">Currency
+            <input className="form-control" name="currency" maxLength={3} required />
+          </label>
+        </div>
+        <div className="col-sm-6 col-md-2">
+          <label className="form-label">Pay frequency
+            <select className="form-select" name="pay_frequency" value={frequency} onChange={(event) => setFrequency(event.target.value)}>
+              <option value="annual">Annual</option>
+              <option value="monthly">Monthly</option>
+              <option value="hourly">Hourly</option>
+            </select>
+          </label>
+        </div>
         {frequency === "hourly" && (
           <>
-            <input name="weekly_hours" placeholder="Weekly hours" defaultValue="40" required />
-            <input name="weeks_per_year" placeholder="Weeks per year" defaultValue="52" required />
+            <div className="col-sm-6 col-md-2">
+              <label className="form-label">Weekly hours
+                <input className="form-control" name="weekly_hours" defaultValue="40" required />
+              </label>
+            </div>
+            <div className="col-sm-6 col-md-2">
+              <label className="form-label">Weeks per year
+                <input className="form-control" name="weeks_per_year" defaultValue="52" required />
+              </label>
+            </div>
           </>
         )}
-        <input name="effective_on" type="date" required />
-        <button type="submit">Revise pay</button>
-        {message && <p className="error">{message}</p>}
+        <div className="col-sm-6 col-md-2">
+          <label className="form-label">Effective on
+            <input className="form-control" name="effective_on" type="date" required />
+          </label>
+        </div>
+        <div className="col-auto">
+          <button className="btn btn-primary" type="submit">Revise pay</button>
+        </div>
+        {message && <p className="alert alert-danger mb-0">{message}</p>}
       </form>
     </section>
   )

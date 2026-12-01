@@ -20,12 +20,13 @@ export function Report() {
 
   return (
     <section>
-      <h1>Annualized base pay</h1>
-      <label>
-        As of
-        <input type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
-      </label>
-      {message && <p className="error">{message}</p>}
+      <h1 className="h3">Annualized base pay</h1>
+      <div className="col-sm-4 col-md-3 mb-3">
+        <label className="form-label">As of
+          <input className="form-control" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
+        </label>
+      </div>
+      {message && <p className="alert alert-danger">{message}</p>}
       {report && <ReportTables report={report} />}
     </section>
   )
@@ -34,8 +35,8 @@ export function Report() {
 export function ReportTables({ report }: { report: Dashboard }) {
   return (
     <>
-      <h2>Headcount</h2>
-      <table>
+      <h2 className="h5 mt-4">Headcount</h2>
+      <table className="table table-striped">
         <thead><tr><th>Active</th><th>On leave</th><th>Terminated</th><th>Missing pay</th></tr></thead>
         <tbody>
           <tr>
@@ -47,12 +48,12 @@ export function ReportTables({ report }: { report: Dashboard }) {
         </tbody>
       </table>
 
-      <h2>By currency</h2>
+      <h2 className="h5 mt-4">By currency</h2>
       <CurrencyTable rows={report.native_totals} />
 
-      <h2>Reporting currency ({report.reporting_total.currency})</h2>
-      <p className="note">{report.reporting_total.methodology}</p>
-      <table>
+      <h2 className="h5 mt-4">Reporting currency ({report.reporting_total.currency})</h2>
+      <p className="text-body-secondary">{report.reporting_total.methodology}</p>
+      <table className="table table-striped">
         <thead>
           <tr>
             <th>Total annualized base pay</th>
@@ -73,9 +74,9 @@ export function ReportTables({ report }: { report: Dashboard }) {
         </tbody>
       </table>
 
-      <h2>By country</h2>
+      <h2 className="h5 mt-4">By country</h2>
       <GroupTable groups={report.by_country} />
-      <h2>By department</h2>
+      <h2 className="h5 mt-4">By department</h2>
       <GroupTable groups={report.by_department} />
     </>
   )
@@ -83,30 +84,33 @@ export function ReportTables({ report }: { report: Dashboard }) {
 
 function CurrencyTable({ rows }: { rows: CurrencyTotal[] }) {
   return (
-    <table>
+    <div className="table-responsive">
+    <table className="table table-striped table-hover">
       <thead>
-        <tr><th>Currency</th><th>Employees</th><th>Total</th><th>Average</th><th>Median</th></tr>
+        <tr><th>Currency</th><th className="text-end">Employees</th><th className="text-end">Total</th><th className="text-end">Average</th><th className="text-end">Median</th></tr>
       </thead>
       <tbody>
         {rows.map((row) => (
           <tr key={row.currency}>
             <td>{row.currency}</td>
-            <td>{row.employee_count}</td>
-            <td>{row.total_annual}</td>
-            <td>{row.average_annual ?? "—"}</td>
-            <td>{row.median_annual ?? "—"}</td>
+            <td className="text-end">{row.employee_count}</td>
+            <td className="text-end text-nowrap">{row.total_annual}</td>
+            <td className="text-end text-nowrap">{row.average_annual ?? "—"}</td>
+            <td className="text-end text-nowrap">{row.median_annual ?? "—"}</td>
           </tr>
         ))}
       </tbody>
     </table>
+    </div>
   )
 }
 
 function GroupTable({ groups }: { groups: Group[] }) {
   return (
-    <table>
+    <div className="table-responsive">
+    <table className="table table-striped table-hover">
       <thead>
-        <tr><th>Group</th><th>Currency</th><th>Employees</th><th>Total</th><th>Average</th><th>Median</th></tr>
+        <tr><th>Group</th><th>Currency</th><th className="text-end">Employees</th><th className="text-end">Total</th><th className="text-end">Average</th><th className="text-end">Median</th></tr>
       </thead>
       <tbody>
         {groups.flatMap((group) =>
@@ -117,13 +121,14 @@ function GroupTable({ groups }: { groups: Group[] }) {
           <tr key={key}>
             <td>{label}</td>
             <td>{currency}</td>
-            <td>{count}</td>
-            <td>{total}</td>
-            <td>{average}</td>
-            <td>{median}</td>
+            <td className="text-end">{count}</td>
+            <td className="text-end text-nowrap">{total}</td>
+            <td className="text-end text-nowrap">{average}</td>
+            <td className="text-end text-nowrap">{median}</td>
           </tr>
         ))}
       </tbody>
     </table>
+    </div>
   )
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom"
+import { Link, NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom"
 import { api, ApiError } from "./api"
 import { EmployeeDetail } from "./pages/EmployeeDetail"
 import { Employees } from "./pages/Employees"
+import { NewEmployee } from "./pages/NewEmployee"
 import { Login } from "./pages/Login"
 import { Report } from "./pages/Report"
 
@@ -24,29 +25,38 @@ export function App() {
     navigate("/")
   }
 
-  if (user === undefined) return <main>Loading…</main>
+  if (user === undefined) return <main className="container-fluid py-4">Loading…</main>
 
   return (
     <>
       {user && (
-        <header>
-          <strong>Compensation</strong>
-          <Link to="/employees">Employees</Link>
-          <Link to="/report">Report</Link>
-          <span>{user.email}</span>
-          <button type="button" onClick={signOut}>Sign out</button>
-        </header>
+        <nav className="navbar navbar-expand bg-body-tertiary border-bottom">
+          <div className="container-fluid">
+            <Link className="navbar-brand" to="/employees">Compensation</Link>
+            <div className="navbar-nav me-auto">
+              <NavLink className={navClass} to="/employees">Employees</NavLink>
+              <NavLink className={navClass} to="/report">Report</NavLink>
+            </div>
+            <span className="navbar-text me-3">{user.email}</span>
+            <button className="btn btn-outline-secondary btn-sm" type="button" onClick={signOut}>Sign out</button>
+          </div>
+        </nav>
       )}
-      <main>
+      <main className="container-fluid py-4">
         <Routes>
           <Route path="/" element={user ? <Navigate to="/employees" /> : <Login onSuccess={setUser} />} />
           <Route path="/employees" element={user ? <Employees /> : <Navigate to="/" />} />
+          <Route path="/employees/new" element={user ? <NewEmployee /> : <Navigate to="/" />} />
           <Route path="/employees/:id" element={user ? <EmployeeDetail /> : <Navigate to="/" />} />
           <Route path="/report" element={user ? <Report /> : <Navigate to="/" />} />
         </Routes>
       </main>
     </>
   )
+}
+
+function navClass({ isActive }: { isActive: boolean }) {
+  return `nav-link${isActive ? " active" : ""}`
 }
 
 export function errorText(error: unknown) {

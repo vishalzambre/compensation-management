@@ -1,9 +1,13 @@
+export type ApiFieldError = { field: string; message: string }
+
 export class ApiError extends Error {
   status: number
+  details: ApiFieldError[]
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, details: ApiFieldError[] = []) {
     super(message)
     this.status = status
+    this.details = details
   }
 }
 
@@ -18,9 +22,23 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const payload = isJson ? await response.json() : await response.text()
   if (!response.ok) {
     const message = typeof payload === "object" && payload?.error?.message ? payload.error.message : response.statusText
-    throw new ApiError(message, response.status)
+    throw new ApiError(message, response.status, fieldErrors(payload))
   }
   return payload as T
+}
+
+function fieldErrors(payload: unknown): ApiFieldError[] {
+  if (typeof payload !== "object" || payload === null) return []
+  const details = (payload as { error?: { details?: unknown } }).error?.details
+  if (!Array.isArray(details)) return []
+
+  return details.flatMap((item) => {
+    if (typeof item !== "object" || item === null) return []
+    const field = (item as { field?: unknown }).field
+    const message = (item as { message?: unknown }).message
+    if (typeof field !== "string" || typeof message !== "string") return []
+    return [{ field, message }]
+  })
 }
 
 export type Compensation = {
