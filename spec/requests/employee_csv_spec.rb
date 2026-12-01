@@ -33,6 +33,18 @@ RSpec.describe "Employee CSV" do
     expect(CSV.parse(response.body, headers: true).headers).not_to include("total")
   end
 
+  it "exports a name that looks like a formula as text" do
+    user = create(:user, password: "password123")
+    post "/api/v1/session", params: { email: user.email, password: "password123" }, as: :json
+    create(:employee, first_name: "=HYPERLINK(\"http://evil.test\")", last_name: "-Smith")
+
+    get "/api/v1/exports/employees.csv"
+
+    row = CSV.parse(response.body, headers: true).first
+    expect(row["first_name"]).to eq("'=HYPERLINK(\"http://evil.test\")")
+    expect(row["last_name"]).to eq("'-Smith")
+  end
+
   it "refuses a file larger than the import limit before reading it" do
     user = create(:user, password: "password123")
     post "/api/v1/session", params: { email: user.email, password: "password123" }, as: :json
