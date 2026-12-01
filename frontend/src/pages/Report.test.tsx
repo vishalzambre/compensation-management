@@ -35,14 +35,27 @@ const report: Dashboard = {
   by_department: []
 }
 
+const currencies = [
+  { code: "INR", minor_unit_exponent: 2 },
+  { code: "JPY", minor_unit_exponent: 0 },
+  { code: "USD", minor_unit_exponent: 2 }
+]
+
 describe("ReportTables", () => {
   it("lists each currency and does not add those totals together", () => {
-    render(<ReportTables report={report} />)
+    render(<ReportTables report={report} currencies={currencies} />)
 
     expect(screen.getAllByRole("cell", { name: "INR" })).toHaveLength(2)
     expect(screen.getAllByRole("cell", { name: "USD" }).length).toBeGreaterThan(0)
-    expect(screen.getByText("194400.0720 USD")).toBeInTheDocument()
-    expect(screen.queryByText("1380006.0000")).not.toBeInTheDocument()
+    expect(screen.getByText("194400.07 USD")).toBeInTheDocument()
+    expect(screen.queryByText(/1380006/)).not.toBeInTheDocument()
     expect(screen.getAllByRole("cell", { name: "India" })).toHaveLength(2)
+  })
+
+  it("formats money with each currency's minor units", () => {
+    const yen = { currency: "JPY", employee_count: 1, total_annual: "5000000.0000", average_annual: "5000000.0000", median_annual: "5000000.0000" }
+    render(<ReportTables report={{ ...report, native_totals: [yen] }} currencies={currencies} />)
+
+    expect(screen.getAllByRole("cell", { name: "5000000 JPY" }).length).toBeGreaterThan(0)
   })
 })
