@@ -102,3 +102,7 @@ export type Group = {
   missing_compensation_count: number
   by_currency: CurrencyTotal[]
 }
+
+export type Option = { id: number; name: string }
+export type Country = { code: string; name: string }
+export type Currency = { code: string; minor_unit_exponent: number }
