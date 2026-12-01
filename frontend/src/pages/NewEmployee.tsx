@@ -1,11 +1,19 @@
-import { cloneElement, FormEvent, ReactElement, useEffect, useId, useState } from "react"
+import { cloneElement, FormEvent, ReactElement, useId, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { api, ApiError } from "../api"
 import { errorText } from "../App"
+import { ReferenceData, useReferenceData } from "../referenceData"
 
-type Option = { id: number; name: string }
-type Country = { code: string; name: string }
-type Currency = { code: string }
+export type IdentityValues = {
+  first_name: string
+  last_name: string
+  email: string
+  department_id: string
+  designation_id: string
+  country_code: string
+  joined_on: string
+  status: string
+}
 
 export type NewEmployeeValues = {
   employee_code: string
@@ -49,13 +57,14 @@ const SERVER_FIELDS: Record<string, keyof NewEmployeeValues> = {
   currency_code: "currency"
 }
 
-export function validateNewEmployee(values: NewEmployeeValues): Partial<Record<keyof NewEmployeeValues, string>> {
-  const errors: Partial<Record<keyof NewEmployeeValues, string>> = {}
-  const text = (key: keyof NewEmployeeValues, message: string) => {
-    if (String(values[key]).trim() === "") errors[key] = message
+// Checks the person fields shared by the add and edit forms, using the same
+// rules the API enforces.
+export function validateIdentity(values: IdentityValues): Partial<Record<keyof IdentityValues, string>> {
+  const errors: Partial<Record<keyof IdentityValues, string>> = {}
+  const text = (key: keyof IdentityValues, message: string) => {
+    if (values[key].trim() === "") errors[key] = message
   }
 
-  text("employee_code", "Enter an employee code.")
   text("first_name", "Enter a first name.")
   text("last_name", "Enter a last name.")
   if (values.email.trim() === "") errors.email = "Enter an email address."
@@ -65,6 +74,17 @@ export function validateNewEmployee(values: NewEmployeeValues): Partial<Record<k
   text("country_code", "Choose a country.")
   text("joined_on", "Enter the date joined.")
   if (!["active", "on_leave", "terminated"].includes(values.status)) errors.status = "Choose a status."
+  return errors
+}
+
+export function validateNewEmployee(values: NewEmployeeValues): Partial<Record<keyof NewEmployeeValues, string>> {
+  const errors: Partial<Record<keyof NewEmployeeValues, string>> = {}
+  const text = (key: keyof NewEmployeeValues, message: string) => {
+    if (String(values[key]).trim() === "") errors[key] = message
+  }
+
+  text("employee_code", "Enter an employee code.")
+  Object.assign(errors, validateIdentity(values))
 
   if (!values.includePay) return errors
 
@@ -88,26 +108,7 @@ export function NewEmployee() {
   const [errors, setErrors] = useState<Partial<Record<keyof NewEmployeeValues, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [departments, setDepartments] = useState<Option[]>([])
-  const [designations, setDesignations] = useState<Option[]>([])
-  const [countries, setCountries] = useState<Country[]>([])
-  const [currencies, setCurrencies] = useState<Currency[]>([])
-  const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    Promise.all([
-      api<{ data: Option[] }>("/api/v1/departments"),
-      api<{ data: Option[] }>("/api/v1/designations"),
-      api<{ data: Country[] }>("/api/v1/countries"),
-      api<{ data: Currency[] }>("/api/v1/currencies")
-    ]).then(([departmentPayload, designationPayload, countryPayload, currencyPayload]) => {
-      setDepartments(departmentPayload.data)
-      setDesignations(designationPayload.data)
-      setCountries(countryPayload.data)
-      setCurrencies(currencyPayload.data)
-      setReady(true)
-    }).catch((error) => setFormError(errorText(error)))
-  }, [])
+  const { departments, designations, countries, currencies, ready, error: loadError } = useReferenceData()
 
   function update<K extends keyof NewEmployeeValues>(key: K, value: NewEmployeeValues[K]) {
     setValues((current) => ({ ...current, [key]: value }))
@@ -163,7 +164,7 @@ export function NewEmployee() {
     }
   }
 
-  if (!ready) return <p>{formError ?? "Loading…"}</p>
+  if (!ready) return <p>{loadError ?? "Loading…"}</p>
 
   return (
     <form className="col-lg-8" onSubmit={submit} noValidate>
@@ -174,43 +175,7 @@ export function NewEmployee() {
         <Field label="Employee code" error={errors.employee_code}>
           <input value={values.employee_code} autoComplete="off" onChange={(event) => update("employee_code", event.target.value)} />
         </Field>
-        <Field label="First name" error={errors.first_name}>
-          <input value={values.first_name} autoComplete="given-name" onChange={(event) => update("first_name", event.target.value)} />
-        </Field>
-        <Field label="Last name" error={errors.last_name}>
-          <input value={values.last_name} autoComplete="family-name" onChange={(event) => update("last_name", event.target.value)} />
-        </Field>
-        <Field label="Email" error={errors.email}>
-          <input type="email" value={values.email} autoComplete="email" onChange={(event) => update("email", event.target.value)} />
-        </Field>
-        <Field label="Department" error={errors.department_id}>
-          <select value={values.department_id} onChange={(event) => update("department_id", event.target.value)}>
-            <option value="">Choose…</option>
-            {departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Designation" error={errors.designation_id}>
-          <select value={values.designation_id} onChange={(event) => update("designation_id", event.target.value)}>
-            <option value="">Choose…</option>
-            {designations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Country" error={errors.country_code}>
-          <select value={values.country_code} onChange={(event) => update("country_code", event.target.value)}>
-            <option value="">Choose…</option>
-            {countries.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Date joined" error={errors.joined_on}>
-          <input type="date" value={values.joined_on} onChange={(event) => update("joined_on", event.target.value)} />
-        </Field>
-        <Field label="Status" error={errors.status}>
-          <select value={values.status} onChange={(event) => update("status", event.target.value)}>
-            <option value="active">Active</option>
-            <option value="on_leave">On leave</option>
-            <option value="terminated">Terminated</option>
-          </select>
-        </Field>
+        <IdentityFields values={values} errors={errors} onChange={update} reference={{ departments, designations, countries }} />
       </fieldset>
 
       <fieldset className="border rounded p-3 mb-4">
@@ -267,7 +232,63 @@ export function NewEmployee() {
   )
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactElement<{ id?: string; className?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }> }) {
+// Person fields shared by the add and edit forms. Employee code is not here
+// because it is set once on create and cannot change.
+export function IdentityFields({
+  values,
+  errors,
+  onChange,
+  reference
+}: {
+  values: IdentityValues
+  errors: Partial<Record<keyof IdentityValues, string>>
+  onChange: (key: keyof IdentityValues, value: string) => void
+  reference: Pick<ReferenceData, "departments" | "designations" | "countries">
+}) {
+  return (
+    <>
+      <Field label="First name" error={errors.first_name}>
+        <input value={values.first_name} autoComplete="given-name" onChange={(event) => onChange("first_name", event.target.value)} />
+      </Field>
+      <Field label="Last name" error={errors.last_name}>
+        <input value={values.last_name} autoComplete="family-name" onChange={(event) => onChange("last_name", event.target.value)} />
+      </Field>
+      <Field label="Email" error={errors.email}>
+        <input type="email" value={values.email} autoComplete="email" onChange={(event) => onChange("email", event.target.value)} />
+      </Field>
+      <Field label="Department" error={errors.department_id}>
+        <select value={values.department_id} onChange={(event) => onChange("department_id", event.target.value)}>
+          <option value="">Choose…</option>
+          {reference.departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Designation" error={errors.designation_id}>
+        <select value={values.designation_id} onChange={(event) => onChange("designation_id", event.target.value)}>
+          <option value="">Choose…</option>
+          {reference.designations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Country" error={errors.country_code}>
+        <select value={values.country_code} onChange={(event) => onChange("country_code", event.target.value)}>
+          <option value="">Choose…</option>
+          {reference.countries.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Date joined" error={errors.joined_on}>
+        <input type="date" value={values.joined_on} onChange={(event) => onChange("joined_on", event.target.value)} />
+      </Field>
+      <Field label="Status" error={errors.status}>
+        <select value={values.status} onChange={(event) => onChange("status", event.target.value)}>
+          <option value="active">Active</option>
+          <option value="on_leave">On leave</option>
+          <option value="terminated">Terminated</option>
+        </select>
+      </Field>
+    </>
+  )
+}
+
+export function Field({ label, error, children }: { label: string; error?: string; children: ReactElement<{ id?: string; className?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }> }) {
   const id = useId()
   const errorId = `${id}-error`
   const controlClass = children.type === "select" ? "form-select" : "form-control"

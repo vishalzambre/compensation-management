@@ -18,25 +18,26 @@ The UI is React, TypeScript, Vite, and Bootstrap 5 CSS. There is no Bootstrap Ja
 | Path | Screen |
 |---|---|
 | `/` | Sign in. A signed-in user is sent to the employee list. |
-| `/employees` | Search, status, currency, sort, and pages of 25. Export CSV uses the current filters. Add employee links to its own page. |
+| `/employees` | Search; filter by status, country, department, designation, and currency; sort; pages of 25. Export CSV uses the current filters. Links to add and import. |
 | `/employees/new` | Create a person. Starting pay is optional. The form checks the same rules as the API before submit. |
-| `/employees/:id` | Identity, compensation history, and a form to append a revision. |
-| `/report` | Dashboard for an as-of date: headcount, native currency blocks, reporting rollup, country and department groups. |
+| `/employees/import` | Upload a CSV (up to 5 MB). Shows created, updated, and failed counts and each failed row with its messages. |
+| `/employees/:id` | Identity, compensation history, a form to append a revision, and the change history from the audit log. |
+| `/employees/:id/edit` | Edit identity and employment status. Employee code is read-only. Pay is not edited here. |
+| `/report` | Dashboard for an as-of date: headcount, native currency blocks, reporting rollup, country, department, and designation groups. Money is formatted with each currency's minor units. |
 
 Dev login after seed: `hr@acme.test` / `password123`. Rails is `http://127.0.0.1:3000`. Vite is `http://localhost:5173` and proxies `/api`.
 
 ## API with no screen
 
-These routes exist and are covered by request specs. The React app does not call them yet.
+These routes exist and the React app does not call them yet. Corrections, the audit list, and analytics have request specs. Organization settings and exchange rates do not yet.
 
 - Compensation correction (`POST .../compensations/:id/corrections`)
-- CSV import (`POST /api/v1/imports/employees`)
-- Audit log list
-- `GET /api/v1/analytics/compensation`
+- The organization-wide audit log list (the employee page shows one person's entries)
+- `GET /api/v1/analytics/compensation` for country and department, and with a `currency` filter
 - Organization settings
 - Exchange-rate list and create
 
-The report page calls `GET /api/v1/dashboard` only.
+The report page calls `GET /api/v1/dashboard` and `GET /api/v1/analytics/compensation?group_by=designation`.
 
 ## Code map
 
@@ -65,6 +66,10 @@ List endpoints use Pagy's `:offset` paginator (`pagy` ~> 43). The JSON contract 
 CSV import cannot be a single `insert_all`. A row may update identity, close the previous pay window, insert compensation, and write audit logs. `EmployeeCsv#prepare` looks up department, designation, country, currency, and the employee once per row. A file over 5 MB is refused before it is read.
 
 Export prefixes a text cell that starts with `=`, `+`, `-`, `@`, tab, or carriage return with `'`, so a spreadsheet shows it as text instead of running it as a formula.
+
+## Seed data
+
+`WorkforceSeed` picks country, department, designation, and first name with a fixed-seed `Random`, so every run is identical but those columns are independent. Pay amounts are written on a US-dollar scale and converted to the pay currency with the seeded rate, so an Indian salary and a US salary are comparable after conversion.
 
 ## Tests
 

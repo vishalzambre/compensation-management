@@ -1,68 +1,68 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { api, Employee } from "../api"
+import { api, Currency, Employee } from "../api"
 import { errorText } from "../App"
 import { formatMoney } from "../money"
+import { exponentFor, useReferenceData } from "../referenceData"
 
 type Page = { data: Employee[]; meta: { page: number; per_page: number; total_count: number; total_pages: number } }
-type Currency = { code: string; minor_unit_exponent: number }
+type Filters = { q: string; status: string; currency: string; department_id: string; designation_id: string; country: string }
+
+const NO_FILTERS: Filters = { q: "", status: "", currency: "", department_id: "", designation_id: "", country: "" }
 
 export function Employees() {
   const [page, setPage] = useState<Page | null>(null)
-  const [query, setQuery] = useState("")
-  const [status, setStatus] = useState("")
-  const [currency, setCurrency] = useState("")
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [sort, setSort] = useState("name")
   const [pageNumber, setPageNumber] = useState(1)
   const [message, setMessage] = useState<string | null>(null)
-  const [currencies, setCurrencies] = useState<Currency[]>([])
+  const { departments, designations, countries, currencies } = useReferenceData()
+
+  const filterQuery = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ""))
 
   useEffect(() => {
-    api<{ data: Currency[] }>("/api/v1/currencies").then((payload) => setCurrencies(payload.data))
-  }, [])
-
-  useEffect(() => {
-    const params = new URLSearchParams({ page: String(pageNumber), per_page: "25", sort })
-    if (query) params.set("q", query)
-    if (status) params.set("status", status)
-    if (currency) params.set("currency", currency)
+    const params = new URLSearchParams(filterQuery)
+    params.set("page", String(pageNumber))
+    params.set("per_page", "25")
+    params.set("sort", sort)
     api<Page>(`/api/v1/employees?${params}`)
       .then((payload) => {
         setPage(payload)
         setMessage(null)
       })
       .catch((error) => setMessage(errorText(error)))
-  }, [query, status, currency, sort, pageNumber])
+  }, [filterQuery.toString(), sort, pageNumber])
+
+  function setFilter(key: keyof Filters, value: string) {
+    setPageNumber(1)
+    setFilters((current) => ({ ...current, [key]: value }))
+    if (key === "currency" && value === "" && sort.endsWith("annual_amount")) setSort("name")
+  }
 
   function toggleSort(column: string) {
     setPageNumber(1)
     setSort((current) => (current === column ? `-${column}` : column))
   }
 
-  const exportQuery = new URLSearchParams({
-    ...(query ? { q: query } : {}),
-    ...(status ? { status } : {}),
-    ...(currency ? { currency } : {})
-  })
-
   return (
     <section>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 className="h3 mb-0">Employees</h1>
         <div className="d-flex gap-2">
-          <a className="btn btn-outline-secondary" href={`/api/v1/exports/employees.csv?${exportQuery}`}>Export CSV</a>
+          <a className="btn btn-outline-secondary" href={`/api/v1/exports/employees.csv?${filterQuery}`}>Export CSV</a>
+          <Link className="btn btn-outline-secondary" to="/employees/import">Import CSV</Link>
           <Link className="btn btn-primary" to="/employees/new">Add employee</Link>
         </div>
       </div>
       <div className="row g-3 align-items-end mb-3">
-        <div className="col-md-3">
-          <label className="form-label">Search
-            <input className="form-control" value={query} onChange={(event) => { setPageNumber(1); setQuery(event.target.value) }} />
+        <div className="col-md-4">
+          <label className="form-label w-100">Search
+            <input className="form-control" value={filters.q} onChange={(event) => setFilter("q", event.target.value)} />
           </label>
         </div>
-        <div className="col-md-3">
-          <label className="form-label">Status
-            <select className="form-select" value={status} onChange={(event) => { setPageNumber(1); setStatus(event.target.value) }}>
+        <div className="col-md-4">
+          <label className="form-label w-100">Status
+            <select className="form-select" value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
               <option value="">Any</option>
               <option value="active">Active</option>
               <option value="on_leave">On leave</option>
@@ -70,24 +70,49 @@ export function Employees() {
             </select>
           </label>
         </div>
+        <div className="col-md-4">
+          <label className="form-label w-100">Country
+            <select className="form-select" value={filters.country} onChange={(event) => setFilter("country", event.target.value)}>
+              <option value="">Any</option>
+              {countries.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+            </select>
+          </label>
+        </div>
         <div className="col-md-3">
-          <label className="form-label">Currency
-            <select className="form-select" value={currency} onChange={(event) => { setPageNumber(1); setCurrency(event.target.value) }}>
+          <label className="form-label w-100">Department
+            <select className="form-select" value={filters.department_id} onChange={(event) => setFilter("department_id", event.target.value)}>
+              <option value="">Any</option>
+              {departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="col-md-3">
+          <label className="form-label w-100">Designation
+            <select className="form-select" value={filters.designation_id} onChange={(event) => setFilter("designation_id", event.target.value)}>
+              <option value="">Any</option>
+              {designations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="col-md-3">
+          <label className="form-label w-100">Currency
+            <select className="form-select" value={filters.currency} onChange={(event) => setFilter("currency", event.target.value)}>
               <option value="">Any</option>
               {currencies.map((item) => <option key={item.code} value={item.code}>{item.code}</option>)}
             </select>
           </label>
         </div>
         <div className="col-md-3">
-          <label className="form-label">Salary sort
+          <label className="form-label w-100">Salary sort
             <select
               className="form-select"
               value={sort === "annual_amount" || sort === "-annual_amount" ? sort : ""}
               onChange={(event) => {
-                if (!currency) {
+                if (!filters.currency) {
                   setMessage("Choose one currency before sorting by salary.")
                   return
                 }
+                setPageNumber(1)
                 setSort(event.target.value || "name")
               }}
             >
@@ -120,7 +145,7 @@ export function EmployeeTable({
   sort: string
   onSort: (column: string) => void
 }) {
-  const exponent = (code: string) => currencies.find((item) => item.code === code)?.minor_unit_exponent ?? 2
+  const exponent = (code: string) => exponentFor(currencies, code)
 
   return (
     <div className="table-responsive">

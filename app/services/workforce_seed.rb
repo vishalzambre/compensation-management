@@ -47,6 +47,7 @@ class WorkforceSeed
   DESIGNATIONS = [ "Associate", "Engineer", "Senior Engineer", "Manager", "Director" ].freeze
   FIRST_NAMES = %w[Ada Grace Alan Barbara Katherine Margaret Anita Radia Mary Linus].freeze
   LAST_NAMES = %w[Lovelace Hopper Turing Liskov Johnson Hamilton Johnson Perlman Keller Torvalds].freeze
+  SEED = 20_261_201
 
   def self.call(count:, actor:)
     new(count:, actor:).call
@@ -88,18 +89,27 @@ class WorkforceSeed
     end
   end
 
+  # Inserts the employees and their pay rows in batches.
+  #
+  # Country, department, designation, and first name come from a fixed-seed
+  # Random, not from <tt>index % size</tt>. The list sizes share factors
+  # (10 countries, 6 departments, 5 designations), so modulo picks would tie
+  # them together: every person in a country would share one designation and
+  # pay frequency, and some country and department pairs would never occur.
+  # The fixed seed keeps every run identical.
   def insert_people
     now = Time.current
     missing_count = @count >= 10 ? [ @count / 200, 1 ].max : 0
+    random = Random.new(SEED)
     employees = Array.new(@count) do |index|
-      country = COUNTRIES[index % COUNTRIES.size]
+      country = COUNTRIES.sample(random: random)
       {
         employee_code: format("ACME-%06d", index + 1),
-        first_name: FIRST_NAMES[index % FIRST_NAMES.size],
+        first_name: FIRST_NAMES.sample(random: random),
         last_name: LAST_NAMES[(index / FIRST_NAMES.size) % LAST_NAMES.size],
         email: "employee#{index + 1}@acme.test",
-        department_id: @departments[index % @departments.size].id,
-        designation_id: @designations[index % @designations.size].id,
+        department_id: @departments.sample(random: random).id,
+        designation_id: @designations.sample(random: random).id,
         country_code: country[0],
         joined_on: Date.new(2016, 1, 1) + (index % 3000),
         status: status_for(index),
@@ -122,7 +132,7 @@ class WorkforceSeed
   def compensation_rows(employee_id, index, joined_on, country_code, now)
     currency = index % 20 == 0 ? "USD" : COUNTRIES.find { |code, _, _| code == country_code }[2]
     frequency = frequency_for(index)
-    amount = amount_for(index, frequency)
+    amount = local_amount(amount_for(index, frequency), currency)
     factors = factors_for(index, frequency)
     if index % 10 == 0
       raised_on = joined_on + 365
@@ -171,6 +181,26 @@ class WorkforceSeed
     when "monthly" then (3000 + (index % 40) * 250).to_s
     else (50000 + (index % 80) * 1500).to_s
     end
+  end
+
+  # Converts a USD-scale seed amount into the pay currency.
+  #
+  # amount_for produces figures that are plausible in US dollars. Without this
+  # step an Indian salary of 54,000 INR a year, about 650 USD, would sit beside
+  # a US salary of 54,000 USD. Dividing by the seeded rate (USD per one unit of
+  # the currency) keeps every currency on the same real-world scale, so the
+  # reporting-currency rollup compares like with like.
+  #
+  # ==== Parameters
+  # * +usd_amount+ - decimal String from amount_for
+  # * +currency+ - ISO code with an entry in RATES
+  #
+  # ==== Returns
+  # A decimal String in the pay currency, rounded to whole units for salaried
+  # pay and to two places for hourly rates below 100 units.
+  def local_amount(usd_amount, currency)
+    local = BigDecimal(usd_amount) / BigDecimal(RATES.fetch(currency))
+    local.round(local < 100 ? 2 : 0, BigDecimal::ROUND_HALF_UP).to_d.to_s("F")
   end
 
   def factors_for(index, frequency)

@@ -13,7 +13,8 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
-  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json")
+  const isUpload = options.body instanceof FormData
+  if (options.body && !isUpload && !headers.has("Content-Type")) headers.set("Content-Type", "application/json")
 
   const response = await fetch(path, { credentials: "include", ...options, headers })
   if (response.status === 204) return undefined as T
@@ -101,4 +102,23 @@ export type Group = {
   employee_count: number
   missing_compensation_count: number
   by_currency: CurrencyTotal[]
+}
+
+export type Option = { id: number; name: string }
+export type Country = { code: string; name: string }
+export type Currency = { code: string; minor_unit_exponent: number }
+
+export type AuditLog = {
+  id: number
+  action: string
+  actor: { id: number; name: string } | null
+  changeset: Record<string, [unknown, unknown]>
+  created_at: string
+}
+
+export type ImportResult = {
+  created: number
+  updated: number
+  failed: number
+  errors: { row: number; messages: string[] }[]
 }

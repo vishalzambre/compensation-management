@@ -60,13 +60,11 @@ That depends on the React app and the Rails API staying on one origin. Splitting
 The API has these routes and the React app does not call them yet:
 
 - Compensation correction
-- CSV import
-- Audit log
-- `GET /api/v1/analytics/compensation`
+- The organization-wide audit log (each employee page shows that person's entries)
 - Organization settings
 - Exchange-rate list and create
 
-The report page calls `GET /api/v1/dashboard` only. Headcount counts every status. Pay totals follow `employment_status`, which defaults to employed people (`active` and `on_leave`).
+They are admin and data-repair tasks, not the HR manager's daily path. Headcount counts every status. Pay totals follow `employment_status`, which defaults to employed people (`active` and `on_leave`).
 
 ### Pagination only if the population changes
 

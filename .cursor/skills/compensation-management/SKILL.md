@@ -33,7 +33,8 @@ Read [docs/FEATURES.md](../../../docs/FEATURES.md) before changing code. It says
 
 - Rails 8 API, PostgreSQL, RSpec, Devise session cookie, CanCanCan. Only `hr_manager` can manage resources. Request specs sign in with `POST /api/v1/session`.
 - React, Vite, TypeScript, Bootstrap 5 CSS only. Do not add Bootstrap JavaScript or a component kit.
-- Screens are login, employee list, new employee, employee detail, and the currency report. Import, audit, corrections, analytics, settings, and exchange rates are API-only.
+- Screens are login, employee list, new employee, edit employee, CSV import, employee detail (with its audit history), and the currency report (with designation groups from analytics). Corrections, the organization-wide audit list, settings, and exchange rates are API-only.
+- Reference lists (departments, designations, countries, currencies) load through `useReferenceData` in `frontend/src/referenceData.ts`.
 - Document new methods in RDoc: what the method does, its parameters, and its return value. Specs cover behavior, not private methods.
 
 ## Commits

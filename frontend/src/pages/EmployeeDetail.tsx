@@ -1,19 +1,19 @@
 import { FormEvent, useEffect, useState } from "react"
-import { useParams } from "react-router-dom"
-import { api, Compensation, Employee } from "../api"
+import { Link, useParams } from "react-router-dom"
+import { api, AuditLog, Compensation, Employee, Option } from "../api"
 import { errorText } from "../App"
 import { formatMoney } from "../money"
-
-type Currency = { code: string; minor_unit_exponent: number }
+import { exponentFor, useReferenceData } from "../referenceData"
 
 export function EmployeeDetail() {
   const { id } = useParams()
   const [employee, setEmployee] = useState<Employee | null>(null)
   const [history, setHistory] = useState<Compensation[]>([])
+  const [audit, setAudit] = useState<AuditLog[]>([])
   const [frequency, setFrequency] = useState("annual")
   const [currency, setCurrency] = useState("")
   const [message, setMessage] = useState<string | null>(null)
-  const [currencies, setCurrencies] = useState<Currency[]>([])
+  const { currencies, departments, designations } = useReferenceData()
 
   function load() {
     api<{ data: Employee }>(`/api/v1/employees/${id}`).then((payload) => {
@@ -21,11 +21,11 @@ export function EmployeeDetail() {
       setCurrency(payload.data.current_compensation?.currency ?? "")
     })
     api<{ data: Compensation[] }>(`/api/v1/employees/${id}/compensations`).then((payload) => setHistory(payload.data))
+    api<{ data: AuditLog[] }>(`/api/v1/audit_logs?employee_id=${id}&per_page=50`).then((payload) => setAudit(payload.data))
   }
 
   useEffect(() => {
     load()
-    api<{ data: Currency[] }>("/api/v1/currencies").then((payload) => setCurrencies(payload.data))
   }, [id])
 
   async function revise(event: FormEvent<HTMLFormElement>) {
@@ -55,12 +55,15 @@ export function EmployeeDetail() {
   }
 
   if (!employee) return <p>Loading…</p>
-  const exponent = (code: string) => currencies.find((item) => item.code === code)?.minor_unit_exponent ?? 2
+  const exponent = (code: string) => exponentFor(currencies, code)
 
   return (
     <section>
-      <h1 className="h3">{employee.first_name} {employee.last_name}</h1>
-      <p className="mb-1">{employee.employee_code} · {employee.email}</p>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h1 className="h3 mb-0">{employee.first_name} {employee.last_name}</h1>
+        <Link className="btn btn-outline-secondary" to={`/employees/${id}/edit`}>Edit person</Link>
+      </div>
+      <p className="mb-1 mt-2">{employee.employee_code} · {employee.email}</p>
       <p className="mb-1">{employee.department.name}, {employee.designation.name}, {employee.country.name}</p>
       <p className="text-body-secondary">Joined {employee.joined_on} · {employee.status}</p>
       <h2 className="h5">Compensation history</h2>
@@ -138,6 +141,51 @@ export function EmployeeDetail() {
         </div>
         {message && <p className="alert alert-danger mb-0">{message}</p>}
       </form>
+      <h2 className="h5 mt-4">Change history</h2>
+      <AuditTable logs={audit} departments={departments} designations={designations} />
     </section>
+  )
+}
+
+const ACTIONS: Record<string, string> = {
+  "employee.created": "Created",
+  "employee.updated": "Updated person",
+  "compensation.revised": "Revised pay",
+  "compensation.corrected": "Corrected pay"
+}
+
+export function AuditTable({ logs, departments, designations }: { logs: AuditLog[]; departments: Option[]; designations: Option[] }) {
+  if (logs.length === 0) return <p className="text-body-secondary">No recorded changes.</p>
+
+  const names: Record<string, Option[]> = { department_id: departments, designation_id: designations }
+  const show = (field: string, value: unknown) => {
+    if (value === null || value === undefined || value === "") return "—"
+    return names[field]?.find((item) => item.id === value)?.name ?? String(value)
+  }
+
+  return (
+    <div className="table-responsive">
+      <table className="table table-sm table-striped">
+        <thead><tr><th>When (UTC)</th><th>By</th><th>Action</th><th>Changes</th></tr></thead>
+        <tbody>
+          {logs.map((log) => (
+            <tr key={log.id}>
+              <td className="text-nowrap">{log.created_at.replace("T", " ").replace("Z", "")}</td>
+              <td>{log.actor?.name ?? "System"}</td>
+              <td>{ACTIONS[log.action] ?? log.action}</td>
+              <td>
+                <ul className="list-unstyled mb-0">
+                  {Object.entries(log.changeset).map(([field, [before, after]]) => (
+                    <li key={field}>
+                      {field.replace(/_id$/, "").replaceAll("_", " ")}: {before === null ? show(field, after) : `${show(field, before)} → ${show(field, after)}`}
+                    </li>
+                  ))}
+                </ul>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
