@@ -50,6 +50,7 @@ export function Employees() {
         <h1 className="h3 mb-0">Employees</h1>
         <div className="d-flex gap-2">
           <a className="btn btn-outline-secondary" href={`/api/v1/exports/employees.csv?${filterQuery}`}>Export CSV</a>
+          <Link className="btn btn-outline-secondary" to="/employees/import">Import CSV</Link>
           <Link className="btn btn-primary" to="/employees/new">Add employee</Link>
         </div>
       </div>
