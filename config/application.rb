@@ -46,6 +46,8 @@ module CompensationManagement
     config.session_store :cookie_store, key: "_compensation_management_session", same_site: :lax
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use config.session_store, config.session_options
+    # Rails request specs encode a JSON GET as POST plus this override.
+    config.middleware.use Rack::MethodOverride
     config.active_record.schema_format = :sql
   end
 end

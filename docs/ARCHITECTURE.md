@@ -98,13 +98,14 @@ Weekly hours and weeks per year are stored on the hourly record. Monthly and ann
 - Snapshotting the hourly factors keeps history stable when policy defaults change.
 - Salaried part-time pay is already the contracted amount; multiplying it by hours again would double-prorate it.
 
-### 9. Same-Origin Session Authentication
+### 9. Devise, CanCanCan, and a Session Cookie
 
-**Decision:** HR managers sign in with email and password (`has_secure_password`, bcrypt). The API sets an HTTP-only `SameSite=Lax` session cookie. Production serves the React app and the Rails API on one origin. v1 does not use Devise and does not store a bearer token in browser local storage.
+**Decision:** HR managers sign in with Devise (`database_authenticatable`, bcrypt). CanCanCan allows a user whose role is `hr_manager` to manage resources and denies everyone else. The API sets an HTTP-only `SameSite=Lax` session cookie. Production serves the React app and the Rails API on one origin. The browser does not store a bearer token.
 
 **Reasoning:**
-- One HR role does not need an authentication framework.
-- A first-party cookie keeps the token out of JavaScript and lets Rails CSRF protection apply.
+- Devise is the maintained Rails login library. One role does not need a second authentication implementation.
+- CanCanCan keeps the allow/deny rule in one Ability class.
+- A first-party cookie keeps the session out of JavaScript.
 - Split origins would force `SameSite=None` or a bearer token. The deployment constraint is the simpler security boundary.
 
 ## Trade-offs
@@ -119,7 +120,7 @@ Weekly hours and weeks per year are stored on the hourly record. Monthly and ann
 | Reporting-currency rollup | Requires a rate table and explicit exclusions, but gives leadership one labeled number. |
 | Pay-frequency normalization | Hourly records need hours and a weeks-per-year factor, but averages become comparable. |
 | No dashboard cache | Each dashboard request hits the database, which is acceptable at this scale and avoids stale pay figures. |
-| Same-origin session cookie | The SPA and API deploy as one origin. That is a deploy constraint, and it avoids tokens in local storage. |
+| Devise session cookie | The SPA and API deploy as one origin. That is a deploy constraint, and it avoids tokens in local storage. |
 | AI as optional | Less impressive initially than AI-first design, but protects data correctness. |
 
 ## Future Considerations

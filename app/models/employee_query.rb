@@ -18,8 +18,7 @@ class EmployeeQuery
   end
 
   def relation
-    scope = filtered_scope
-    apply_sort(scope)
+    apply_sort(filtered_scope)
   end
 
   def page_records
