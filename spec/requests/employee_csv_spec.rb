@@ -32,4 +32,31 @@ RSpec.describe "Employee CSV" do
     expect(response.body).not_to include("total")
     expect(CSV.parse(response.body, headers: true).headers).not_to include("total")
   end
+
+  it "exports a name that looks like a formula as text" do
+    user = create(:user, password: "password123")
+    post "/api/v1/session", params: { email: user.email, password: "password123" }, as: :json
+    create(:employee, first_name: "=HYPERLINK(\"http://evil.test\")", last_name: "-Smith")
+
+    get "/api/v1/exports/employees.csv"
+
+    row = CSV.parse(response.body, headers: true).first
+    expect(row["first_name"]).to eq("'=HYPERLINK(\"http://evil.test\")")
+    expect(row["last_name"]).to eq("'-Smith")
+  end
+
+  it "refuses a file larger than the import limit before reading it" do
+    user = create(:user, password: "password123")
+    post "/api/v1/session", params: { email: user.email, password: "password123" }, as: :json
+    stub_const("Api::V1::ImportsController::MAX_FILE_SIZE", 10)
+    file = Tempfile.new([ "employees", ".csv" ])
+    file.write("employee_code,first_name\nACME-1,Ada\n")
+    file.rewind
+
+    post "/api/v1/imports/employees", params: { file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json.dig("error", "message")).to include("larger than 5 MB")
+    expect(Employee.count).to eq(0)
+  end
 end

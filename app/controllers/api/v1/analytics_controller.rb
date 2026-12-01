@@ -5,12 +5,12 @@ module Api
 
       def show
         unless CompensationReport::GROUP_COLUMNS.key?(params[:group_by])
-          return render json: error_body("validation_failed", "group_by must be country, department, or designation."), status: :unprocessable_entity
+          return render json: error_body("validation_failed", "group_by must be country, department, or designation."), status: :unprocessable_content
         end
 
         value = params[:employment_status].presence || "employed"
         unless CompensationReport::POPULATIONS.key?(value)
-          return render json: error_body("validation_failed", "employment_status is invalid."), status: :unprocessable_entity
+          return render json: error_body("validation_failed", "employment_status is invalid."), status: :unprocessable_content
         end
 
         report = CompensationReport.new(as_of: as_of, population: value)

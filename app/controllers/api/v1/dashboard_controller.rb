@@ -6,7 +6,7 @@ module Api
       def show
         value = params[:employment_status].presence || "employed"
         unless CompensationReport::POPULATIONS.key?(value)
-          return render json: error_body("validation_failed", "employment_status is invalid."), status: :unprocessable_entity
+          return render json: error_body("validation_failed", "employment_status is invalid."), status: :unprocessable_content
         end
 
         render json: { data: CompensationReport.call(as_of: as_of, population: value) }

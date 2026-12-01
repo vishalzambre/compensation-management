@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react"
 import { api, CurrencyTotal, Dashboard, Group } from "../api"
 import { errorText } from "../App"
+import { formatMoney } from "../money"
+
+type Currency = { code: string; minor_unit_exponent: number }
 
 export function Report() {
   const [asOf, setAsOf] = useState("")
   const [report, setReport] = useState<Dashboard | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [currencies, setCurrencies] = useState<Currency[]>([])
+
+  useEffect(() => {
+    api<{ data: Currency[] }>("/api/v1/currencies").then((payload) => setCurrencies(payload.data))
+  }, [])
 
   useEffect(() => {
     const params = new URLSearchParams()
@@ -27,12 +35,16 @@ export function Report() {
         </label>
       </div>
       {message && <p className="alert alert-danger">{message}</p>}
-      {report && <ReportTables report={report} />}
+      {report && <ReportTables report={report} currencies={currencies} />}
     </section>
   )
 }
 
-export function ReportTables({ report }: { report: Dashboard }) {
+export function ReportTables({ report, currencies }: { report: Dashboard; currencies: Currency[] }) {
+  const exponent = (code: string) => currencies.find((item) => item.code === code)?.minor_unit_exponent ?? 2
+  const money = (amount: string | null, code: string) => (amount === null ? "—" : `${formatMoney(amount, exponent(code))} ${code}`)
+  const reporting = report.reporting_total
+
   return (
     <>
       <h2 className="h5 mt-4">Headcount</h2>
@@ -49,10 +61,10 @@ export function ReportTables({ report }: { report: Dashboard }) {
       </table>
 
       <h2 className="h5 mt-4">By currency</h2>
-      <CurrencyTable rows={report.native_totals} />
+      <CurrencyTable rows={report.native_totals} money={money} />
 
-      <h2 className="h5 mt-4">Reporting currency ({report.reporting_total.currency})</h2>
-      <p className="text-body-secondary">{report.reporting_total.methodology}</p>
+      <h2 className="h5 mt-4">Reporting currency ({reporting.currency})</h2>
+      <p className="text-body-secondary">{reporting.methodology}</p>
       <table className="table table-striped">
         <thead>
           <tr>
@@ -65,24 +77,26 @@ export function ReportTables({ report }: { report: Dashboard }) {
         </thead>
         <tbody>
           <tr>
-            <td>{report.reporting_total.total_annual} {report.reporting_total.currency}</td>
-            <td>{report.reporting_total.average_annual ?? "—"}</td>
-            <td>{report.reporting_total.included_count}</td>
-            <td>{report.reporting_total.excluded_count}</td>
-            <td>{report.reporting_total.rate_as_of}</td>
+            <td>{money(reporting.total_annual, reporting.currency)}</td>
+            <td>{money(reporting.average_annual, reporting.currency)}</td>
+            <td>{reporting.included_count}</td>
+            <td>{reporting.excluded_count}</td>
+            <td>{reporting.rate_as_of}</td>
           </tr>
         </tbody>
       </table>
 
       <h2 className="h5 mt-4">By country</h2>
-      <GroupTable groups={report.by_country} />
+      <GroupTable groups={report.by_country} money={money} />
       <h2 className="h5 mt-4">By department</h2>
-      <GroupTable groups={report.by_department} />
+      <GroupTable groups={report.by_department} money={money} />
     </>
   )
 }
 
-function CurrencyTable({ rows }: { rows: CurrencyTotal[] }) {
+type Money = (amount: string | null, code: string) => string
+
+function CurrencyTable({ rows, money }: { rows: CurrencyTotal[]; money: Money }) {
   return (
     <div className="table-responsive">
     <table className="table table-striped table-hover">
@@ -94,9 +108,9 @@ function CurrencyTable({ rows }: { rows: CurrencyTotal[] }) {
           <tr key={row.currency}>
             <td>{row.currency}</td>
             <td className="text-end">{row.employee_count}</td>
-            <td className="text-end text-nowrap">{row.total_annual}</td>
-            <td className="text-end text-nowrap">{row.average_annual ?? "—"}</td>
-            <td className="text-end text-nowrap">{row.median_annual ?? "—"}</td>
+            <td className="text-end text-nowrap">{money(row.total_annual, row.currency)}</td>
+            <td className="text-end text-nowrap">{money(row.average_annual, row.currency)}</td>
+            <td className="text-end text-nowrap">{money(row.median_annual, row.currency)}</td>
           </tr>
         ))}
       </tbody>
@@ -105,7 +119,7 @@ function CurrencyTable({ rows }: { rows: CurrencyTotal[] }) {
   )
 }
 
-function GroupTable({ groups }: { groups: Group[] }) {
+function GroupTable({ groups, money }: { groups: Group[]; money: Money }) {
   return (
     <div className="table-responsive">
     <table className="table table-striped table-hover">
@@ -116,7 +130,15 @@ function GroupTable({ groups }: { groups: Group[] }) {
         {groups.flatMap((group) =>
           group.by_currency.length === 0
             ? [[group.label, "—", group.employee_count, "—", "—", "—", `${group.key}-none`] as const]
-            : group.by_currency.map((row) => [group.label, row.currency, row.employee_count, row.total_annual, row.average_annual ?? "—", row.median_annual ?? "—", `${group.key}-${row.currency}`] as const)
+            : group.by_currency.map((row) => [
+                group.label,
+                row.currency,
+                row.employee_count,
+                money(row.total_annual, row.currency),
+                money(row.average_annual, row.currency),
+                money(row.median_annual, row.currency),
+                `${group.key}-${row.currency}`
+              ] as const)
         ).map(([label, currency, count, total, average, median, key]) => (
           <tr key={key}>
             <td>{label}</td>

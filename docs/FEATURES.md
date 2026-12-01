@@ -62,7 +62,9 @@ List endpoints use Pagy's `:offset` paginator (`pagy` ~> 43). The JSON contract 
 
 `exchange_rates` is one row per currency pair per date. The seed inserts 10 USD-base rows for 2026-01-01. It does not grow with headcount. `GET /exchange_rates` loads the matching rows and, when `as_of` is present, picks the latest row per pair in Ruby.
 
-CSV import cannot be a single `insert_all`. A row may update identity, close the previous pay window, insert compensation, and write audit logs. `EmployeeCsv#prepare` looks up department, designation, country, currency, and the employee once per row.
+CSV import cannot be a single `insert_all`. A row may update identity, close the previous pay window, insert compensation, and write audit logs. `EmployeeCsv#prepare` looks up department, designation, country, currency, and the employee once per row. A file over 5 MB is refused before it is read.
+
+Export prefixes a text cell that starts with `=`, `+`, `-`, `@`, tab, or carriage return with `'`, so a spreadsheet shows it as text instead of running it as a formula.
 
 ## Tests
 

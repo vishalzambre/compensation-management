@@ -296,9 +296,11 @@ employee_code,first_name,last_name,email,department,designation,country_code,joi
 
 Money columns are decimal strings. People without compensation in force have empty compensation columns. The file does not contain a total row, which would invite a spreadsheet user to sum mixed currencies.
 
+A text cell (code, names, email, department, designation) that starts with `=`, `+`, `-`, `@`, tab, or carriage return is written with a leading `'`. Spreadsheets show it as text and do not evaluate it as a formula.
+
 ### 9.2 Import
 
-`POST /api/v1/imports/employees` as `multipart/form-data` field `file`.
+`POST /api/v1/imports/employees` as `multipart/form-data` field `file`. A missing file, a file over 5 MB, missing columns, or malformed CSV is a `422` `validation_failed` and nothing is written.
 
 The CSV uses the export columns except `annual_amount` and `superseded_on`, which are server-owned. `department` and `designation` are names and must already exist. Unknown department, designation, country, or currency fails that row.
 

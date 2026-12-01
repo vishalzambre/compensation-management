@@ -20,7 +20,7 @@ module Api
 
       def create
         return if reject_unknown!(request_body, KEYS)
-        return render json: error_body("validation_failed", "source must be manual."), status: :unprocessable_entity unless request_body["source"] == "manual"
+        return render json: error_body("validation_failed", "source must be manual."), status: :unprocessable_content unless request_body["source"] == "manual"
 
         rate = ExchangeRate.create!(request_body.symbolize_keys.merge(created_by: current_user))
         AuditLog.record!(

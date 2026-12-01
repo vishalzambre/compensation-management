@@ -59,7 +59,7 @@ module Api
       def validate_status
         return if params[:status].blank? || Employee::STATUSES.include?(params[:status])
 
-        render json: error_body("validation_failed", "Status is invalid."), status: :unprocessable_entity
+        render json: error_body("validation_failed", "Status is invalid."), status: :unprocessable_content
       end
     end
   end

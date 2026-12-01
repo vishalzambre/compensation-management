@@ -20,15 +20,15 @@ class ApplicationController < ActionController::API
         message: "#{error.record.model_name.human} is invalid.",
         details: error.record.errors.map { |entry| { field: entry.attribute.to_s, message: entry.message } }
       }
-    }, status: :unprocessable_entity
+    }, status: :unprocessable_content
   end
 
   rescue_from EmployeeQuery::CurrencyRequired do
-    render json: error_body("currency_required", "Choose one currency before sorting by salary."), status: :unprocessable_entity
+    render json: error_body("currency_required", "Choose one currency before sorting by salary."), status: :unprocessable_content
   end
 
   rescue_from Date::Error do
-    render json: error_body("validation_failed", "Date is invalid."), status: :unprocessable_entity
+    render json: error_body("validation_failed", "Date is invalid."), status: :unprocessable_content
   end
 
   private
@@ -57,7 +57,7 @@ class ApplicationController < ActionController::API
         message: "Request contains unknown fields.",
         details: unknown.map { |field| { field: field, message: "is not allowed" } }
       }
-    }, status: :unprocessable_entity
+    }, status: :unprocessable_content
     true
   end
 
