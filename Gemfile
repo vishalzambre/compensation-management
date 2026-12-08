@@ -9,7 +9,7 @@ gem "puma", ">= 5.0"
 
 gem "devise"
 gem "cancancan"
-gem "pagy", "~> 43.0"
+gem "pagy", "~> 43.8"
 gem "rack-cors"
 gem "csv"
 
